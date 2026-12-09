@@ -183,5 +183,17 @@ class MacroService : AccessibilityService() {
         if (!ok && c.isActive) c.resume(false)
     }
 
+    suspend fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long): Boolean =
+        suspendCancellableCoroutine { c ->
+            val path = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
+            val g = GestureDescription.Builder()
+                .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs)).build()
+            val ok = dispatchGesture(g, object : GestureResultCallback() {
+                override fun onCompleted(d: GestureDescription?) { if (c.isActive) c.resume(true) }
+                override fun onCancelled(d: GestureDescription?) { if (c.isActive) c.resume(false) }
+            }, null)
+            if (!ok && c.isActive) c.resume(false)
+        }
+
     private fun toast(m: String) = Toast.makeText(applicationContext, m, Toast.LENGTH_SHORT).show()
 }

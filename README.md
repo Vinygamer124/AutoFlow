@@ -16,6 +16,11 @@ vẫn chạy đúng khi giao diện lệch vị trí.
 Mỗi node được chấm điểm: id (+5), chữ/mô tả (+4), chữ của node con (+3), đường đi trong cây (+3), class, chuỗi node cha, khoảng cách vị trí.
 Node điểm cao nhất (≥ ngưỡng) được dùng; chưa thấy thì chờ tối đa 6 giây. Nếu node không có `ACTION_CLICK`, app dùng cử chỉ chạm vào giữa node.
 
+## Cuộn thông minh
+- Bước cuộn được bỏ qua nếu phần tử của bước kế tiếp đã hiện trên màn hình.
+- Thử lần lượt: action cuộn của node → action theo hướng (lên/xuống/trái/phải) → vuốt cử chỉ trong vùng cuộn. Cuộn tới cuối không bị tính là lỗi.
+- Không thấy phần tử cần bấm: app tự cuộn vùng cuộn lớn nhất (hướng cuộn gần nhất trước, rồi hướng ngược lại, tối đa 12 lần mỗi hướng) để tìm.
+
 ## Giới hạn
 - Không ghi mật khẩu. Trang web chạy được khi trình duyệt xuất node (Chrome, WebView…); canvas/game thì không có cây giao diện.
 - Một cú vuốt dài được ghi thành một bước cuộn. Back chỉ ghi khi bấm nút Back trên thanh nổi.

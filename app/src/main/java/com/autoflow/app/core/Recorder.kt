@@ -66,7 +66,8 @@ class Recorder(
                     last.selector?.path == sel.path && now - lastScrollTime < 700
                 lastScrollTime = now
                 if (merge) return // một cú vuốt dài chỉ ghi một bước
-                steps.add(Step(type, sel, null, delayNow()))
+                val axis = if (e.scrollDeltaX != 0 && e.scrollDeltaY == 0) "x" else "y"
+                steps.add(Step(type, sel, axis, delayNow()))
                 publish()
             }
         }

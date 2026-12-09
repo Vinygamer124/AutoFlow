@@ -106,4 +106,39 @@ object NodeMatcher {
         }
         return s
     }
+
+    /** Mọi vùng cuộn đang hiển thị. */
+    fun scrollables(roots: List<AccessibilityNodeInfo>): List<AccessibilityNodeInfo> {
+        val out = ArrayList<AccessibilityNodeInfo>()
+        var visited = 0
+        fun visit(n: AccessibilityNodeInfo, depth: Int) {
+            if (visited++ > 6000 || depth > 70 || !n.isVisibleToUser) return
+            if (n.isScrollable) out.add(n)
+            for (i in 0 until n.childCount) {
+                val c = n.getChild(i) ?: continue
+                visit(c, depth + 1)
+            }
+        }
+        roots.forEach { visit(it, 0) }
+        return out
+    }
+
+    /** Hash nội dung đang thấy (chữ + vị trí) để biết màn hình có thật sự dịch chuyển sau khi cuộn không. */
+    fun signature(roots: List<AccessibilityNodeInfo>): Int {
+        var h = 17
+        var visited = 0
+        fun visit(n: AccessibilityNodeInfo, depth: Int) {
+            if (visited++ > 800 || depth > 70 || !n.isVisibleToUser) return
+            val r = Rect().also { n.getBoundsInScreen(it) }
+            h = 31 * h + (n.text?.toString()?.hashCode() ?: 0)
+            h = 31 * h + (n.contentDescription?.toString()?.hashCode() ?: 0)
+            h = 31 * h + r.top * 7 + r.left
+            for (i in 0 until n.childCount) {
+                val c = n.getChild(i) ?: continue
+                visit(c, depth + 1)
+            }
+        }
+        roots.forEach { visit(it, 0) }
+        return h
+    }
 }
