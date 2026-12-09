@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AutoFlow</string>
+    <string name="service_description">AutoFlow ghi lại các thao tác của bạn theo cây giao diện (nút, ô nhập, cuộn) và phát lại chúng để tự động hoá việc lặp lại. Dữ liệu chỉ lưu trên máy, không gửi đi đâu.</string>
+</resources>
