@@ -22,6 +22,8 @@ class OverlayController(
     private val svc: AccessibilityService,
     private val onPrimary: () -> Unit,
     private val onSecondary: () -> Unit,
+    private val onHome: () -> Unit,
+    private val onRecents: () -> Unit,
 ) {
     private val wm = svc.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val ctx: Context =
@@ -32,6 +34,8 @@ class OverlayController(
     private var tvSub: TextView? = null
     private var btnPrimary: MaterialButton? = null
     private var btnSecondary: MaterialButton? = null
+    private var btnHome: MaterialButton? = null
+    private var btnRecents: MaterialButton? = null
     private var countdown: View? = null
     private var tvCount: TextView? = null
 
@@ -68,6 +72,10 @@ class OverlayController(
         }
         btnSecondary?.text = second
         btnSecondary?.visibility = if (second == null) View.GONE else View.VISIBLE
+        // Home / Đa nhiệm chỉ hiện khi đang ghi (ghi thao tác thoát app)
+        val rec = if (ui.phase == Phase.Recording) View.VISIBLE else View.GONE
+        btnHome?.visibility = rec
+        btnRecents?.visibility = rec
     }
 
     private fun ensureBar(): View {
@@ -77,6 +85,9 @@ class OverlayController(
         tvSub = v.findViewById(R.id.tvSub)
         btnPrimary = v.findViewById<MaterialButton>(R.id.btnPrimary).also { it.setOnClickListener { onPrimary() } }
         btnSecondary = v.findViewById<MaterialButton>(R.id.btnSecondary).also { it.setOnClickListener { onSecondary() } }
+
+        btnHome = v.findViewById<MaterialButton>(R.id.btnHome).also { it.setOnClickListener { onHome() } }
+        btnRecents = v.findViewById<MaterialButton>(R.id.btnRecents).also { it.setOnClickListener { onRecents() } }
 
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -93,7 +104,9 @@ class OverlayController(
                 when (e.action) {
                     MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y }
                     MotionEvent.ACTION_MOVE -> {
-                        lp.x = ox + (e.rawX - sx).toInt(); lp.y = oy + (e.rawY - sy).toInt()
+                        val dm = svc.resources.displayMetrics
+                        lp.x = (ox + (e.rawX - sx).toInt()).coerceIn(0, (dm.widthPixels - view.width).coerceAtLeast(0))
+                        lp.y = (oy + (e.rawY - sy).toInt()).coerceIn(0, (dm.heightPixels - view.height).coerceAtLeast(0))
                         posX = lp.x; posY = lp.y
                         wm.updateViewLayout(view, lp)
                     }

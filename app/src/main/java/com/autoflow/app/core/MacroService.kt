@@ -48,13 +48,14 @@ class MacroService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         store = ScriptStore(this)
-        overlay = OverlayController(this, ::onPrimary, ::onSecondary)
+        overlay = OverlayController(this, ::onPrimary, ::onSecondary, ::onHomeButton, ::onRecentsButton)
         MacroState.serviceConnected.value = true
         uiJob = scope.launch { MacroState.ui.collect { overlay?.render(it) } }
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
-        if (e != null && phase == Phase.Recording) recorder?.onEvent(e)
+        if (e == null || phase != Phase.Recording) return
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) recorder?.onWindow(e) else recorder?.onEvent(e)
     }
 
     override fun onInterrupt() {}
@@ -108,6 +109,37 @@ class MacroService : AccessibilityService() {
         }
     }
 
+    private fun onHomeButton() {
+        if (phase != Phase.Recording) return
+        recorder?.addHome()
+        performGlobalAction(GLOBAL_ACTION_HOME)
+    }
+
+    private fun onRecentsButton() {
+        if (phase != Phase.Recording) return
+        recorder?.addRecents()
+        performGlobalAction(GLOBAL_ACTION_RECENTS)
+    }
+
+    /** Các app màn hình chính (launcher) trên máy, để nhận ra "đã thoát app". */
+    private fun launcherPackages(): Set<String> {
+        val i = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        return packageManager.queryIntentActivities(i, 0).map { it.activityInfo.packageName }.toSet()
+    }
+
+    private fun ignoredPackages(): Set<String> {
+        val ime = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD)
+            ?.substringBefore('/')
+        return setOfNotNull("com.android.systemui", "android", ime)
+    }
+
+    /** Mở app theo package (dùng khi phát bước OPEN_APP). */
+    fun launchApp(pkg: String): Boolean {
+        val i = packageManager.getLaunchIntentForPackage(pkg) ?: return false
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return runCatching { startActivity(i) }.isSuccess
+    }
+
     private fun idle() {
         pending = null; recorder = null; job = null
         MacroState.ui.value = OverlayUi()
@@ -132,7 +164,7 @@ class MacroService : AccessibilityService() {
     }
 
     private fun beginRecording(p: Pending.Record) {
-        recorder = Recorder(this, p.name, currentPkg() ?: "unknown")
+        recorder = Recorder(this, p.name, currentPkg() ?: "unknown", launcherPackages(), ignoredPackages())
         MacroState.ui.value = OverlayUi(Phase.Recording, "● Đang ghi: ${p.name}", "0 bước")
     }
 

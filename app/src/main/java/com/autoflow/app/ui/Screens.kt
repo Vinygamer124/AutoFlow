@@ -285,5 +285,8 @@ private fun describe(st: Step): String {
         StepType.SCROLL_FORWARD -> "Cuộn tới ($target)"
         StepType.SCROLL_BACKWARD -> "Cuộn lui ($target)"
         StepType.BACK -> "Quay lại (Back)"
+        StepType.HOME -> "Thoát về màn hình chính (Home)"
+        StepType.RECENTS -> "Mở đa nhiệm (Recents)"
+        StepType.OPEN_APP -> "Mở ứng dụng ${st.value ?: ""}"
     }
 }

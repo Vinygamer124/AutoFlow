@@ -12,15 +12,26 @@ android {
         applicationId = "com.autoflow.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // Khoá ký CỐ ĐỊNH (app/autoflow.jks nằm trong repo) -> mọi bản build, trên mọi máy / GitHub Actions,
+    // đều cùng chữ ký nên cài đè lên bản cũ được, không phải gỡ app.
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("autoflow.jks")
+            storePassword = "autoflow123"
+            keyAlias = "autoflow"
+            keyPassword = "autoflow123"
+        }
     }
 
     buildTypes {
+        debug { signingConfig = signingConfigs.getByName("fixed") }
         release {
             isMinifyEnabled = false
-            // Ký bằng khoá debug để APK release cài được ngay (đổi sang keystore riêng khi phát hành).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("fixed")
         }
     }
     compileOptions {

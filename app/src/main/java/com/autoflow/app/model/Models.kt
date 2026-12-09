@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 private fun JSONObject.str(k: String): String? = if (has(k) && !isNull(k)) getString(k) else null
 
-enum class StepType { CLICK, LONG_CLICK, SET_TEXT, SCROLL_FORWARD, SCROLL_BACKWARD, BACK }
+enum class StepType { CLICK, LONG_CLICK, SET_TEXT, SCROLL_FORWARD, SCROLL_BACKWARD, BACK, HOME, RECENTS, OPEN_APP }
 
 /** "Dấu vân tay" của một node trong cây giao diện, dùng để tìm lại node lúc phát. */
 data class Selector(
@@ -19,6 +19,9 @@ data class Selector(
     val ancestors: List<String>, // "class|id" từ cha trở lên
     val bounds: List<Int>?,      // l,t,r,b
 ) {
+    /** Node không có id/chữ/mô tả/nhãn -> không nhận diện được bằng nội dung, phải dựa vào toạ độ. */
+    val weak: Boolean get() = id == null && text == null && desc == null && label == null
+
     fun title(): String =
         text ?: desc ?: label ?: id?.substringAfter('/') ?: cls?.substringAfterLast('.') ?: "?"
 

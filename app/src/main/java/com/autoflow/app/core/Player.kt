@@ -53,12 +53,40 @@ class Player(private val svc: MacroService) {
             withContext(Dispatchers.Main) { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) }
             return null
         }
+        when (st.type) {
+            StepType.HOME -> {
+                withContext(Dispatchers.Main) { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }
+                delay(450)
+                return null
+            }
+            StepType.RECENTS -> {
+                withContext(Dispatchers.Main) { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS) }
+                delay(450)
+                return null
+            }
+            StepType.OPEN_APP -> {
+                val pkg = st.value ?: return "thiếu tên ứng dụng"
+                if (!withContext(Dispatchers.Main) { svc.launchApp(pkg) }) return "không mở được $pkg"
+                val end = SystemClock.uptimeMillis() + timeout
+                while (SystemClock.uptimeMillis() < end) {
+                    if (svc.rootsFor(pkg).isNotEmpty()) return null
+                    delay(80)
+                }
+                return "$pkg không hiện ra"
+            }
+            else -> Unit
+        }
         if (st.type == StepType.SCROLL_FORWARD || st.type == StepType.SCROLL_BACKWARD) {
             execScroll(script, index, st)
             return null // cuộn không bao giờ làm dừng kịch bản; bước kế tiếp sẽ tự tìm phần tử nếu cần
         }
         val sel = st.selector ?: return "thiếu thông tin phần tử"
-        val node = awaitNode(sel, timeout) ?: return "không thấy \"${sel.title()}\" trên màn hình"
+        // Node "mù" (không id/chữ/mô tả) khó nhận diện: chờ ngắn rồi bấm theo toạ độ đã ghi thay vì báo lỗi
+        val node = awaitNode(sel, if (sel.weak) minOf(timeout, 1500L) else timeout)
+        if (node == null) {
+            if (tapRecordedBounds(st, sel)) return null
+            return "không thấy \"${sel.title()}\" trên màn hình"
+        }
 
         return when (st.type) {
             StepType.CLICK -> if (clickNode(node, false)) null else "bấm thất bại"
@@ -71,6 +99,15 @@ class Player(private val svc: MacroService) {
                 if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) null else "không nhập được chữ"
             }
             else -> null
+        }
+    }
+
+    /** Bấm theo toạ độ đã ghi; chỉ dùng cho node "mù". Trả về true nếu đã bấm. */
+    private suspend fun tapRecordedBounds(st: Step, sel: Selector): Boolean {
+        val b = sel.bounds ?: return false
+        if (!sel.weak || (st.type != StepType.CLICK && st.type != StepType.LONG_CLICK)) return false
+        return withContext(Dispatchers.Main) {
+            svc.tap((b[0] + b[2]) / 2f, (b[1] + b[3]) / 2f, if (st.type == StepType.LONG_CLICK) 650 else 40)
         }
     }
 

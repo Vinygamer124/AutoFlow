@@ -12,6 +12,15 @@ vẫn chạy đúng khi giao diện lệch vị trí.
    Sai ứng dụng thì app không cho bắt đầu. Bấm **Dừng** để ngắt.
 4. Bấm vào một kịch bản để xem/xoá từng bước.
 
+## Ghi thêm thao tác (v1.1)
+- Thanh nổi khi ghi có thêm **Home** và **Đa nhiệm**; thoát app bằng cử chỉ hệ thống cũng được tự ghi (về Home, mở Recents).
+- Mở một app từ màn hình chính/đa nhiệm được ghi thành bước **Mở ứng dụng**; phát lại sẽ tự mở app đó.
+- Node không có id/chữ/mô tả (hay gặp ở launcher, Compose, game) → chờ ngắn rồi bấm theo toạ độ đã ghi.
+
+## Chữ ký APK
+`app/autoflow.jks` nằm trong repo, dùng cho cả debug và release → mọi bản build cùng một chữ ký, cài đè được.
+(Lần đầu sau khi đổi khoá phải gỡ bản cũ một lần.)
+
 ## Cách khớp node
 Mỗi node được chấm điểm: id (+5), chữ/mô tả (+4), chữ của node con (+3), đường đi trong cây (+3), class, chuỗi node cha, khoảng cách vị trí.
 Node điểm cao nhất (≥ ngưỡng) được dùng; chưa thấy thì chờ tối đa 6 giây. Nếu node không có `ACTION_CLICK`, app dùng cử chỉ chạm vào giữa node.
